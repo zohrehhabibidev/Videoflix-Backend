@@ -1,0 +1,101 @@
+# Videoflix Backend - local data and generated files
+# Ignore rules are not a secret scanner and do not remove tracked history.
+
+# Python and virtual environments
+__pycache__/
+*.py[cod]
+*$py.class
+.venv/
+venv/
+env/
+ENV/
+env.bak/
+venv.bak/
+
+# Environment files and private credentials
+.env
+.env.*
+!.env.template
+!.env.example
+local_settings.py
+/secrets/
+/credentials/
+*.key
+*.pem
+*.p12
+*.pfx
+*.jks
+
+# Local databases, backups and exports
+*.sqlite3
+*.sqlite3-*
+*.db
+*.db-*
+/backups/
+/dumps/
+/postgres_data/
+/redis_data/
+*.dump
+*.backup
+*.sql.gz
+dump.rdb
+appendonly.aof
+appendonlydir/
+
+# Runtime uploads, HLS output, thumbnails and collected static assets
+# Store generated media here; do not globally ignore *.ts (source files).
+/media/
+/staticfiles/
+/hls/
+/transcoded/
+/tmp/
+/logs/
+/emails/
+*.log
+*.pid
+
+# Test reports and tool caches
+.pytest_cache/
+.coverage
+.coverage.*
+htmlcov/
+coverage.xml
+.tox/
+.nox/
+.hypothesis/
+.mypy_cache/
+.ruff_cache/
+.pyre/
+.pytype/
+.dmypy.json
+dmypy.json
+
+# Packaging and build output
+build/
+dist/
+*.egg-info/
+.eggs/
+
+# Private local artifacts (HAR, SMTP output, Postman secrets, volume exports)
+/artifacts/private/
+/.local/
+*.har
+
+# Owner-approved local agent instructions and internal documentation
+/AGENTS.md
+/docs/requirements/
+/docs/internal/
+
+# Editor and operating-system files
+.idea/
+.vscode/
+.DS_Store
+Thumbs.db
+desktop.ini
+*.swp
+*.swo
+*~
+
+# Keep source, migrations, tests, static source, README, dependency manifests,
+# lockfiles and official Docker files trackable. Env templates require review
+# and must contain placeholders only before publication.
