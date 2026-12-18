@@ -1,0 +1,24 @@
+<!DOCTYPE html>
+<html lang="en">
+<head><meta charset="utf-8"><title>{% block title %}{% endblock %}</title></head>
+<body style="margin:0;background:#ffffff;color:#555555;font-family:Arial,sans-serif;">
+  <table role="presentation" style="width:100%;border:0;border-spacing:0;">
+    <tr><td style="padding:24px;">
+      <table role="presentation" style="width:100%;max-width:600px;border-spacing:0;">
+        <tr><td style="font-size:16px;line-height:1.6;">
+          <p>Hello,</p>
+          {% block introduction %}{% endblock %}
+          <p style="margin:32px 0;">
+            <a href="{{ action_url }}" style="display:inline-block;padding:14px 28px;background:#303fe2;color:#ffffff;border-radius:28px;text-decoration:none;font-weight:bold;">{% block action %}{% endblock %}</a>
+          </p>
+          {% block notice %}{% endblock %}
+          <p>If the button does not work, copy this link into your browser:</p>
+          <p style="overflow-wrap:anywhere;"><a href="{{ action_url }}">{{ action_url }}</a></p>
+          <p>Best regards,</p>
+          <p>Your Videoflix Team.</p>
+        </td></tr>
+      </table>
+    </td></tr>
+  </table>
+</body>
+</html>

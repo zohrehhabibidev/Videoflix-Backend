@@ -16,6 +16,15 @@ from pathlib import Path
 from django.core.exceptions import ImproperlyConfigured
 from dotenv import load_dotenv
 
+from core.email_config import (
+    email_boolean,
+    email_integer,
+    validate_email_backend,
+    validate_email_transport,
+    validate_frontend_origin,
+    validate_smtp_sender,
+)
+
 # Build paths inside the project like this: BASE_DIR / 'subdir'.
 BASE_DIR = Path(__file__).resolve().parent.parent
 load_dotenv(BASE_DIR / ".env", override=False)
@@ -124,6 +133,32 @@ RQ_QUEUES = {
         'REDIS_CLIENT_KWARGS': {},
     }
 }
+
+
+# Console is the safe development default; SMTP is explicitly opt-in.
+EMAIL_BACKEND = validate_email_backend(
+    os.environ.get(
+        "EMAIL_BACKEND", "django.core.mail.backends.console.EmailBackend"
+    )
+)
+EMAIL_HOST = os.environ.get("EMAIL_HOST", "")
+EMAIL_PORT = email_integer("EMAIL_PORT", "587", maximum=65535)
+EMAIL_HOST_USER = os.environ.get("EMAIL_HOST_USER", "")
+EMAIL_HOST_PASSWORD = os.environ.get("EMAIL_HOST_PASSWORD", "")
+EMAIL_USE_TLS = email_boolean("EMAIL_USE_TLS", "True")
+EMAIL_USE_SSL = email_boolean("EMAIL_USE_SSL", "False")
+EMAIL_TIMEOUT = email_integer("EMAIL_TIMEOUT", "10")
+DEFAULT_FROM_EMAIL = os.environ.get("DEFAULT_FROM_EMAIL", "")
+validate_email_transport(EMAIL_USE_TLS, EMAIL_USE_SSL)
+validate_smtp_sender(EMAIL_BACKEND, EMAIL_HOST, DEFAULT_FROM_EMAIL)
+if not DEFAULT_FROM_EMAIL.strip():
+    DEFAULT_FROM_EMAIL = "Videoflix <noreply@example.invalid>"
+FRONTEND_BASE_URL = validate_frontend_origin(
+    os.environ.get("FRONTEND_BASE_URL", "http://127.0.0.1:5500")
+)
+# Project policy; purpose-specific token generators belong to later tasks.
+PASSWORD_RESET_TIMEOUT = 86400
+ACCOUNT_ACTIVATION_TIMEOUT = 86400
 
 
 # Password validation

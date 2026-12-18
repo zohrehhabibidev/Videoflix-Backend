@@ -1,0 +1,12 @@
+Hello,
+
+Thank you for registering with Videoflix. To complete your registration and
+verify your email address, please open this link:
+
+{% autoescape off %}{{ action_url }}{% endautoescape %}
+
+For security reasons, this link is only valid for {{ validity_hours }} hours.
+If you did not create an account with us, please disregard this email.
+
+Best regards,
+Your Videoflix Team.

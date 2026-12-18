@@ -1,0 +1,11 @@
+{% extends "accounts_app/emails/base.html" %}
+{% block title %}Confirm your email{% endblock %}
+{% block introduction %}
+<p>Thank you for registering with <span style="color:#303fe2;">Videoflix</span>.
+To complete your registration and verify your email address, please click the link below:</p>
+{% endblock %}
+{% block action %}Activate account{% endblock %}
+{% block notice %}
+<p>For security reasons, this link is only valid for {{ validity_hours }} hours.</p>
+<p>If you did not create an account with us, please disregard this email.</p>
+{% endblock %}
