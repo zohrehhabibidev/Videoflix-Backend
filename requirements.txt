@@ -2,6 +2,7 @@ asgiref==3.14.0
 click==8.5.1
 croniter==8.0.0
 Django==5.2.20
+django-cors-headers==4.9.0
 django-redis==7.0.0
 django-rq==4.3.0
 djangorestframework==3.18.3

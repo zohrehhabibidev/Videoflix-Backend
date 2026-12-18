@@ -61,12 +61,15 @@ INSTALLED_APPS = [
     'django.contrib.messages',
     'django.contrib.staticfiles',
     'django_rq',
+    'rest_framework',
+    'corsheaders',
     'accounts_app.apps.AccountsAppConfig',
     'videos_app.apps.VideosAppConfig',
 ]
 
 MIDDLEWARE = [
     'django.middleware.security.SecurityMiddleware',
+    'corsheaders.middleware.CorsMiddleware',
     'whitenoise.middleware.WhiteNoiseMiddleware',
     'django.contrib.sessions.middleware.SessionMiddleware',
     'django.middleware.common.CommonMiddleware',
@@ -156,7 +159,14 @@ if not DEFAULT_FROM_EMAIL.strip():
 FRONTEND_BASE_URL = validate_frontend_origin(
     os.environ.get("FRONTEND_BASE_URL", "http://127.0.0.1:5500")
 )
-# Project policy; purpose-specific token generators belong to later tasks.
+# Registration alone is exposed cross-origin; cookie APIs need later review.
+CORS_ALLOWED_ORIGINS = ["http://127.0.0.1:5500"]
+CORS_URLS_REGEX = r"^/api/register/$"
+CORS_ALLOW_CREDENTIALS = True
+CORS_ALLOW_METHODS = ["POST", "OPTIONS"]
+CORS_ALLOW_HEADERS = ["content-type"]
+
+# Independent policies for purpose-separated account tokens.
 PASSWORD_RESET_TIMEOUT = 86400
 ACCOUNT_ACTIVATION_TIMEOUT = 86400
 
