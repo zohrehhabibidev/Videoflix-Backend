@@ -11,6 +11,7 @@ https://docs.djangoproject.com/en/5.2/ref/settings/
 """
 
 import os
+from datetime import timedelta
 from pathlib import Path
 
 from django.core.exceptions import ImproperlyConfigured
@@ -62,6 +63,7 @@ INSTALLED_APPS = [
     'django.contrib.staticfiles',
     'django_rq',
     'rest_framework',
+    'rest_framework_simplejwt.token_blacklist',
     'corsheaders',
     'accounts_app.apps.AccountsAppConfig',
     'videos_app.apps.VideosAppConfig',
@@ -82,6 +84,12 @@ MIDDLEWARE = [
 ROOT_URLCONF = 'core.urls'
 
 AUTH_USER_MODEL = 'accounts_app.User'
+
+# Independent login foundation; cookie/CSRF policies remain unconfigured.
+SIMPLE_JWT = {
+    'ACCESS_TOKEN_LIFETIME': timedelta(minutes=30),
+    'REFRESH_TOKEN_LIFETIME': timedelta(hours=24),
+}
 
 TEMPLATES = [
     {
