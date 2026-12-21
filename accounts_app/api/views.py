@@ -1,16 +1,49 @@
-"""Public JSON registration; no session or JWT cookie authentication."""
+"""Public JSON account endpoints with endpoint-specific origin policies."""
 
 from django.core.exceptions import ValidationError as DjangoValidationError
-from rest_framework.exceptions import ValidationError
+from rest_framework.exceptions import AuthenticationFailed, ValidationError
 from rest_framework.parsers import JSONParser
 from rest_framework.renderers import JSONRenderer
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
+from accounts_app.login import login_account
 from accounts_app.registration import register_account
 
-from .permissions import RegistrationOriginPermission
-from .serializers import RegistrationSerializer
+from .cookies import set_login_cookies
+from .permissions import LoginOriginPermission, RegistrationOriginPermission
+from .serializers import LoginSerializer, RegistrationSerializer
+
+
+class LoginView(APIView):
+    authentication_classes = []
+    permission_classes = [LoginOriginPermission]
+    parser_classes = [JSONParser]
+    renderer_classes = [JSONRenderer]
+    http_method_names = ["post", "options"]
+
+    def post(self, request):
+        serializer = LoginSerializer(data=request.data)
+        try:
+            serializer.is_valid(raise_exception=True)
+            user, access, refresh = login_account(
+                **serializer.validated_data, request=request,
+            )
+        except (ValidationError, AuthenticationFailed):
+            return Response(
+                {"detail": "Please check your inputs and try again."},
+                status=400,
+            )
+        return login_response(user, access, refresh)
+
+
+def login_response(user, access, refresh):
+    response = Response({
+        "detail": "Login successful",
+        "user": {"id": user.pk, "username": user.email},
+    })
+    response["Cache-Control"] = "no-store"
+    return set_login_cookies(response, access, refresh)
 
 
 class RegistrationView(APIView):

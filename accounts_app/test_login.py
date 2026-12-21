@@ -43,8 +43,8 @@ class LoginInputTests(SimpleTestCase):
         self.assertIn("rest_framework_simplejwt.token_blacklist",
                       settings.INSTALLED_APPS)
 
-    def test_no_public_login_refresh_or_logout_endpoint(self):
-        for path in ("/api/login/", "/api/token/refresh/", "/api/logout/"):
+    def test_no_public_refresh_or_logout_endpoint(self):
+        for path in ("/api/token/refresh/", "/api/logout/"):
             with self.assertRaises(Resolver404):
                 resolve(path)
 
