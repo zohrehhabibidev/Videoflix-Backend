@@ -1,19 +1,71 @@
 """Public JSON account endpoints with endpoint-specific origin policies."""
 
 from django.core.exceptions import ValidationError as DjangoValidationError
+from django.core.exceptions import ObjectDoesNotExist
 from rest_framework.exceptions import AuthenticationFailed, ValidationError
 from rest_framework.parsers import JSONParser
 from rest_framework.renderers import JSONRenderer
 from rest_framework.response import Response
 from rest_framework.views import APIView
+from rest_framework_simplejwt.authentication import JWTAuthentication
+from rest_framework_simplejwt.exceptions import TokenError
+from rest_framework_simplejwt.tokens import RefreshToken
 
 from accounts_app.activation import activate_account
 from accounts_app.login import login_account
 from accounts_app.registration import register_account
 
-from .cookies import set_login_cookies
+from .cookies import delete_auth_cookies, set_login_cookies, set_token_cookie
 from .permissions import LoginOriginPermission, RegistrationOriginPermission
 from .serializers import LoginSerializer, RegistrationSerializer
+
+
+class RefreshCookieView(APIView):
+    """Validate refresh credentials independently of the access cookie."""
+
+    authentication_classes = []
+    permission_classes = [LoginOriginPermission]
+    parser_classes = [JSONParser]
+    renderer_classes = [JSONRenderer]
+    http_method_names = ["post", "options"]
+
+    def post(self, request):
+        raw_token = request.COOKIES.get("refresh_token")
+        if not raw_token:
+            return Response({"detail": "Refresh token required."}, status=400)
+        try:
+            return self.token_response(RefreshToken(raw_token))
+        except (TokenError, AuthenticationFailed, ObjectDoesNotExist,
+                ValueError, TypeError):
+            return Response({"detail": "Invalid refresh token."}, status=401)
+
+    def finalize_response(self, request, response, *args, **kwargs):
+        response = super().finalize_response(
+            request, response, *args, **kwargs,
+        )
+        response["Cache-Control"] = "no-store"
+        return response
+
+    def token_response(self, refresh):
+        JWTAuthentication().get_user(refresh)
+        access = refresh.access_token
+        response = Response({
+            "detail": "Token refreshed", "access": str(access),
+        })
+        return set_token_cookie(response, "access_token", access)
+
+
+class LogoutView(RefreshCookieView):
+    def post(self, request):
+        response = super().post(request)
+        return delete_auth_cookies(response)
+
+    def token_response(self, refresh):
+        refresh.blacklist()
+        return Response({
+            "detail": "Logout successful! All tokens will be deleted. "
+                      "Refresh token is now invalid.",
+        })
 
 
 class ActivationView(APIView):

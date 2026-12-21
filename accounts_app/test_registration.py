@@ -227,7 +227,7 @@ class RegistrationSecurityTests(SimpleTestCase):
             self.assertNotIn("Access-Control-Allow-Origin", response)
 
     def test_cors_is_not_enabled_on_admin_or_other_api_paths(self):
-        for path in ("/admin/login/", "/api/logout/", "/api/register/other"):
+        for path in ("/admin/login/", "/api/video/", "/api/register/other"):
             response = self.client.options(
                 path, HTTP_ORIGIN=ORIGIN,
                 HTTP_ACCESS_CONTROL_REQUEST_METHOD="POST",

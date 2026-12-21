@@ -85,10 +85,11 @@ ROOT_URLCONF = 'core.urls'
 
 AUTH_USER_MODEL = 'accounts_app.User'
 
-# Independent login foundation; cookie/CSRF policies remain unconfigured.
+# Fixed refresh lifetime; logout blacklists refresh tokens explicitly.
 SIMPLE_JWT = {
     'ACCESS_TOKEN_LIFETIME': timedelta(minutes=30),
     'REFRESH_TOKEN_LIFETIME': timedelta(hours=24),
+    'ROTATE_REFRESH_TOKENS': False,
 }
 
 TEMPLATES = [
@@ -169,7 +170,9 @@ FRONTEND_BASE_URL = validate_frontend_origin(
 )
 # Only approved public account endpoints are exposed cross-origin.
 CORS_ALLOWED_ORIGINS = ["http://127.0.0.1:5500"]
-CORS_URLS_REGEX = r"^/api/((register|login)/|activate/[^/]+/[^/]+/)$"
+CORS_URLS_REGEX = (
+    r"^/api/((register|login|logout|token/refresh)/|activate/[^/]+/[^/]+/)$"
+)
 CORS_ALLOW_CREDENTIALS = True
 CORS_ALLOW_METHODS = ["POST", "OPTIONS"]
 CORS_ALLOW_HEADERS = ["content-type"]

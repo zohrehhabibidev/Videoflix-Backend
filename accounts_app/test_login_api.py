@@ -184,7 +184,7 @@ class LoginAPITests(APITestCase):
 
     def test_cors_is_not_extended_to_other_api_routes(self):
         response = self.client.options(
-            "/api/token/refresh/", HTTP_ORIGIN=ORIGIN,
+            "/api/token/refresh/other", HTTP_ORIGIN=ORIGIN,
             HTTP_ACCESS_CONTROL_REQUEST_METHOD="POST",
         )
         self.assertNotIn("Access-Control-Allow-Origin", response)

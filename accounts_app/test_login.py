@@ -5,7 +5,7 @@ from unittest.mock import patch
 
 from django.conf import settings
 from django.test import SimpleTestCase, TestCase
-from django.urls import Resolver404, resolve
+from django.urls import resolve
 from rest_framework.exceptions import AuthenticationFailed
 from rest_framework_simplejwt.token_blacklist.models import OutstandingToken
 from rest_framework_simplejwt.tokens import AccessToken, RefreshToken
@@ -43,10 +43,10 @@ class LoginInputTests(SimpleTestCase):
         self.assertIn("rest_framework_simplejwt.token_blacklist",
                       settings.INSTALLED_APPS)
 
-    def test_no_public_refresh_or_logout_endpoint(self):
-        for path in ("/api/token/refresh/", "/api/logout/"):
-            with self.assertRaises(Resolver404):
-                resolve(path)
+    def test_refresh_and_logout_routes(self):
+        self.assertEqual(resolve("/api/token/refresh/").url_name,
+                         "token_refresh")
+        self.assertEqual(resolve("/api/logout/").url_name, "logout")
 
 
 class LoginFoundationTests(TestCase):
