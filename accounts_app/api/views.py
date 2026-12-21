@@ -7,12 +7,30 @@ from rest_framework.renderers import JSONRenderer
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
+from accounts_app.activation import activate_account
 from accounts_app.login import login_account
 from accounts_app.registration import register_account
 
 from .cookies import set_login_cookies
 from .permissions import LoginOriginPermission, RegistrationOriginPermission
 from .serializers import LoginSerializer, RegistrationSerializer
+
+
+class ActivationView(APIView):
+    authentication_classes = []
+    permission_classes = [RegistrationOriginPermission]
+    renderer_classes = [JSONRenderer]
+    http_method_names = ["get", "options"]
+
+    def get(self, request, uidb64, token):
+        try:
+            activate_account(uidb64, token)
+        except DjangoValidationError:
+            response = Response({"message": "Activation failed."}, status=400)
+        else:
+            response = Response({"message": "Account successfully activated."})
+        response["Cache-Control"] = "no-store"
+        return response
 
 
 class LoginView(APIView):

@@ -71,7 +71,7 @@ INSTALLED_APPS = [
 
 MIDDLEWARE = [
     'django.middleware.security.SecurityMiddleware',
-    'corsheaders.middleware.CorsMiddleware',
+    'accounts_app.api.cors.AccountCorsMiddleware',
     'whitenoise.middleware.WhiteNoiseMiddleware',
     'django.contrib.sessions.middleware.SessionMiddleware',
     'django.middleware.common.CommonMiddleware',
@@ -169,7 +169,7 @@ FRONTEND_BASE_URL = validate_frontend_origin(
 )
 # Only approved public account endpoints are exposed cross-origin.
 CORS_ALLOWED_ORIGINS = ["http://127.0.0.1:5500"]
-CORS_URLS_REGEX = r"^/api/(register|login)/$"
+CORS_URLS_REGEX = r"^/api/((register|login)/|activate/[^/]+/[^/]+/)$"
 CORS_ALLOW_CREDENTIALS = True
 CORS_ALLOW_METHODS = ["POST", "OPTIONS"]
 CORS_ALLOW_HEADERS = ["content-type"]

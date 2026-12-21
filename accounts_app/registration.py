@@ -44,5 +44,5 @@ def register_account(email, password):
     token = activation_token_generator.make_token(user)
     deliver_activation(user, token)
     return {
-        "user": {"id": user.pk, "email": user.email}, "token": token,
+        "user": {"id": user.pk, "email": user.email},
     }, created

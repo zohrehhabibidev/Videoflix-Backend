@@ -49,7 +49,7 @@ class RegistrationTests(APITestCase):
         response = self.register()
         user = User.objects.get()
         self.assertEqual(response.status_code, 201)
-        self.assertEqual(set(response.data), {"user", "token"})
+        self.assertEqual(set(response.data), {"user"})
         self.assertEqual(response.data["user"], {
             "id": user.pk, "email": "register@example.com",
         })
@@ -57,17 +57,20 @@ class RegistrationTests(APITestCase):
         self.assertFalse(user.is_active or user.is_staff or user.is_superuser)
         self.assertFalse(response.cookies)
         self.assertTrue(activation_token_generator.check_token(
-            user, response.data["token"],
+            user, activation_query(mail.outbox[0])["token"][0],
         ))
 
-    def test_activation_email_matches_response_and_frontend_page(self):
+    def test_activation_token_is_email_only_and_targets_frontend_page(self):
         response = self.register()
         self.assertEqual(len(mail.outbox), 1)
         message = mail.outbox[0]
         self.assertEqual(message.to, ["register@example.com"])
         self.assertIn("/pages/auth/activate.html?uid=", message.body)
         query = activation_query(message)
-        self.assertTrue(query["token"] == [response.data["token"]])
+        self.assertNotIn("token", response.data)
+        self.assertTrue(activation_token_generator.check_token(
+            User.objects.get(), query["token"][0],
+        ))
         self.assertEqual(message.alternatives[0].mimetype, "text/html")
         self.assertNotIn("/api/activate/", message.body)
 
@@ -123,7 +126,7 @@ class RegistrationTests(APITestCase):
         original = User.objects.values().get()
         response = self.register(email=" REGISTER@example.com ")
         self.assertEqual(response.status_code, 200)
-        self.assertEqual(set(response.data), {"user", "token"})
+        self.assertEqual(set(response.data), {"user"})
         self.assertEqual(User.objects.count(), 1)
         self.assertEqual(User.objects.values().get(), original)
         self.assertEqual(len(mail.outbox), 2)
