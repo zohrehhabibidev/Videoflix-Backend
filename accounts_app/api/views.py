@@ -13,11 +13,55 @@ from rest_framework_simplejwt.tokens import RefreshToken
 
 from accounts_app.activation import activate_account
 from accounts_app.login import login_account
+from accounts_app.password_reset import (
+    confirm_password_reset, request_password_reset,
+)
 from accounts_app.registration import register_account
 
 from .cookies import delete_auth_cookies, set_login_cookies, set_token_cookie
 from .permissions import LoginOriginPermission, RegistrationOriginPermission
-from .serializers import LoginSerializer, RegistrationSerializer
+from .serializers import (
+    LoginSerializer, PasswordConfirmSerializer, PasswordResetSerializer,
+    RegistrationSerializer,
+)
+
+
+class PasswordResetView(APIView):
+    authentication_classes = []
+    permission_classes = [RegistrationOriginPermission]
+    parser_classes = [JSONParser]
+    renderer_classes = [JSONRenderer]
+    http_method_names = ["post", "options"]
+
+    def finalize_response(self, request, response, *args, **kwargs):
+        response = super().finalize_response(
+            request, response, *args, **kwargs,
+        )
+        response["Cache-Control"] = "no-store"
+        return response
+
+    def post(self, request):
+        serializer = PasswordResetSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        request_password_reset(**serializer.validated_data)
+        return Response({
+            "detail": "An email has been sent to reset your password.",
+        })
+
+
+class PasswordConfirmView(PasswordResetView):
+    def post(self, request, uidb64, token):
+        serializer = PasswordConfirmSerializer(data=request.data)
+        try:
+            serializer.is_valid(raise_exception=True)
+            confirm_password_reset(uidb64, token, **serializer.validated_data)
+        except (ValidationError, DjangoValidationError):
+            return Response({
+                "detail": "Please check your inputs or request a new link.",
+            }, status=400)
+        return Response({
+            "detail": "Your Password has been successfully reset.",
+        })
 
 
 class RefreshCookieView(APIView):

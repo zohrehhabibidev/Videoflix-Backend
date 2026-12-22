@@ -85,11 +85,13 @@ ROOT_URLCONF = 'core.urls'
 
 AUTH_USER_MODEL = 'accounts_app.User'
 
-# Fixed refresh lifetime; logout blacklists refresh tokens explicitly.
+# Fixed refresh lifetime; password changes revoke access and refresh.
+# Logout still blacklists only the supplied refresh token.
 SIMPLE_JWT = {
     'ACCESS_TOKEN_LIFETIME': timedelta(minutes=30),
     'REFRESH_TOKEN_LIFETIME': timedelta(hours=24),
     'ROTATE_REFRESH_TOKENS': False,
+    'CHECK_REVOKE_TOKEN': True,
 }
 
 TEMPLATES = [
@@ -171,7 +173,8 @@ FRONTEND_BASE_URL = validate_frontend_origin(
 # Only approved public account endpoints are exposed cross-origin.
 CORS_ALLOWED_ORIGINS = ["http://127.0.0.1:5500"]
 CORS_URLS_REGEX = (
-    r"^/api/((register|login|logout|token/refresh)/|activate/[^/]+/[^/]+/)$"
+    r"^/api/((register|login|logout|token/refresh|password_reset)/|"
+    r"(activate|password_confirm)/[^/]+/[^/]+/)$"
 )
 CORS_ALLOW_CREDENTIALS = True
 CORS_ALLOW_METHODS = ["POST", "OPTIONS"]
