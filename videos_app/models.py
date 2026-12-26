@@ -20,6 +20,9 @@ class Video(models.Model):
         validators=[validate_mp4],
     )
     thumbnail = models.FileField(upload_to=thumbnail_path, blank=True)
+    processing_attempt_id = models.UUIDField(
+        null=True, blank=True, editable=False,
+    )
     processing_status = models.CharField(
         max_length=10, choices=ProcessingStatus.choices,
         default=ProcessingStatus.PENDING,

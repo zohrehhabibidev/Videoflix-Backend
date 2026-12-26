@@ -184,13 +184,13 @@ def validate_segment(path, height, source, budget):
     decode(path, budget)
 
 
-def validate_outputs(staging, source, budget):
+def validate_outputs(staging, source, budget, thumbnail=None):
     for height in QUALITIES:
         directory = staging / f"{height}p"
         for path in playlist_segments(directory, source["duration"]):
             validate_segment(path, height, source, budget)
         decode(directory / "index.m3u8", budget)
-    thumbnail = staging / "thumbnail.jpg"
+    thumbnail = thumbnail or staging / "thumbnail.jpg"
     if video_stream(probe(thumbnail, budget))["codec_name"] != "mjpeg":
         raise ProcessingError("Invalid JPEG thumbnail.")
     decode(thumbnail, budget)

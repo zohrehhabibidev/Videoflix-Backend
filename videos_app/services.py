@@ -6,6 +6,7 @@ from uuid import uuid4
 
 from django.conf import settings
 
+from .journal import AttemptJournal
 from .utils import (
     QUALITIES, ProcessingBudget, ProcessingError, create_thumbnail,
     encode_quality, source_metadata, validate_outputs,
@@ -25,11 +26,15 @@ def safe_media_path(root, relative):
     return path
 
 
+def journal_for(video):
+    return AttemptJournal(video) if video.processing_attempt_id else None
+
+
 class ProcessingRun:
     def __init__(self, video):
         self.root = Path(settings.MEDIA_ROOT).resolve()
         self.video = video
-        self.run_id = uuid4().hex
+        self.run_id = (video.processing_attempt_id or uuid4()).hex
         self.owned = []
         self.source = safe_media_path(self.root, video.source_file.name)
         self.staging = safe_media_path(
@@ -39,6 +44,7 @@ class ProcessingRun:
         self.thumbnail = safe_media_path(
             self.root, f"thumbnails/{self.run_id}.jpg",
         )
+        self.journal = journal_for(video)
 
     def prepare(self):
         if not isinstance(self.video.pk, int) or self.video.pk <= 0:
@@ -53,34 +59,50 @@ class ProcessingRun:
             raise ProcessingError("Existing thumbnail cannot be replaced.")
         self.staging.mkdir(parents=True)
         self.owned.append(self.staging)
+        self.receipt(self.staging)
 
     def build(self, budget):
         metadata = source_metadata(self.source, budget)
         for height in QUALITIES:
             encode_quality(self.source, self.staging / f"{height}p",
                            height, budget)
+            if self.journal:
+                self.journal.snapshot()
         create_thumbnail(self.source, self.staging / "thumbnail.jpg", budget)
         validate_outputs(self.staging, metadata, budget)
 
     def publish(self, budget):
         budget.remaining()
+        if self.journal:
+            self.journal.plan_moves()
         self.final.mkdir(parents=True)
         self.owned.append(self.final)
+        self.receipt(self.final)
         for height in QUALITIES:
             (self.staging / f"{height}p").rename(self.final / f"{height}p")
         self.publish_thumbnail()
         budget.remaining()
+        self.finish_publication()
+        return self.published_paths()
+
+    def finish_publication(self):
         self.staging.rmdir()
         self.owned.remove(self.staging)
-        return self.published_paths()
+        if self.journal:
+            self.journal.phase("published")
 
     def publish_thumbnail(self):
         self.thumbnail.parent.mkdir(parents=True, exist_ok=True)
         with self.thumbnail.open("xb") as target:
             self.owned.append(self.thumbnail)
+            self.receipt(self.thumbnail)
             with (self.staging / "thumbnail.jpg").open("rb") as source:
                 shutil.copyfileobj(source, target)
         (self.staging / "thumbnail.jpg").unlink()
+
+    def receipt(self, path):
+        if self.journal:
+            self.journal.record(path)
 
     def published_paths(self):
         playlists = {
@@ -92,6 +114,8 @@ class ProcessingRun:
                 "thumbnail": self.thumbnail.relative_to(self.root).as_posix()}
 
     def cleanup(self):
+        if self.journal:
+            return self.journal_cleanup()
         failures = []
         for path in reversed(self.owned):
             try:
@@ -102,6 +126,15 @@ class ProcessingRun:
             except OSError:
                 failures.append(path.relative_to(self.root).as_posix())
         return failures
+
+    def journal_cleanup(self):
+        try:
+            self.journal.cleanup()
+        except ProcessingError as error:
+            return error.cleanup_failures or ["Ownership requires inspection."]
+        except OSError:
+            return ["Journal cleanup failed."]
+        return []
 
 
 def process_video(video):
