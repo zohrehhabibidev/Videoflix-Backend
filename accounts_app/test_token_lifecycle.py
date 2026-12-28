@@ -329,7 +329,8 @@ class TokenLifecycleTests(TestCase):
     def test_untrusted_preflight_and_unrelated_paths_have_no_cors(self):
         cases = ((REFRESH, "https://evil.invalid"),
                  (LOGOUT, "https://evil.invalid"),
-                 ("/api/token/refresh/other", ORIGIN), ("/api/video/", ORIGIN))
+                 ("/api/token/refresh/other", ORIGIN),
+                 ("/api/video/other", ORIGIN))
         for path, origin in cases:
             response = self.client.options(
                 path, HTTP_ORIGIN=origin,

@@ -170,11 +170,11 @@ if not DEFAULT_FROM_EMAIL.strip():
 FRONTEND_BASE_URL = validate_frontend_origin(
     os.environ.get("FRONTEND_BASE_URL", "http://127.0.0.1:5500")
 )
-# Only approved public account endpoints are exposed cross-origin.
+# Only approved account endpoints and the catalog are exposed cross-origin.
 CORS_ALLOWED_ORIGINS = ["http://127.0.0.1:5500"]
 CORS_URLS_REGEX = (
     r"^/api/((register|login|logout|token/refresh|password_reset)/|"
-    r"(activate|password_confirm)/[^/]+/[^/]+/)$"
+    r"(activate|password_confirm)/[^/]+/[^/]+/|video/)$"
 )
 CORS_ALLOW_CREDENTIALS = True
 CORS_ALLOW_METHODS = ["POST", "OPTIONS"]
