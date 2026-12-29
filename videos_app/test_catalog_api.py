@@ -164,7 +164,7 @@ class CatalogCorsTests(TestCase):
         self.assertEqual(response["Access-Control-Allow-Credentials"], "true")
 
     def test_unrelated_video_routes_have_no_cors_permission(self):
-        for path in ("/api/video/1/480p/index.m3u8", "/api/videos/"):
+        for path in ("/api/video/1/480p/000.ts/", "/api/videos/"):
             response = self.preflight(path=path)
             self.assertNotIn("Access-Control-Allow-Origin", response)
 

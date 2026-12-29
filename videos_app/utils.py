@@ -5,7 +5,11 @@ import math
 import re
 import subprocess
 from fractions import Fraction
+from pathlib import Path
 from time import monotonic
+
+from django.conf import settings
+from rest_framework.exceptions import APIException, NotFound
 
 from .validators import check_mp4
 
@@ -195,3 +199,50 @@ def validate_outputs(staging, source, budget, thumbnail=None):
         raise ProcessingError("Invalid JPEG thumbnail.")
     decode(thumbnail, budget)
     budget.remaining()
+
+
+def manifest_directory(movie_id, resolution):
+    from .services import safe_media_path
+
+    if resolution not in {f"{height}p" for height in QUALITIES}:
+        raise NotFound()
+    root = Path(settings.MEDIA_ROOT).resolve()
+    try:
+        return safe_media_path(root, f"private/hls/{movie_id}/{resolution}")
+    except ProcessingError:
+        raise NotFound() from None
+
+
+def manifest_lines(directory):
+    from .services import safe_media_path
+
+    try:
+        path = safe_media_path(directory, "index.m3u8")
+        if not path.is_file():
+            raise NotFound()
+        return read_playlist(directory)
+    except (FileNotFoundError, NotADirectoryError, ProcessingError,
+            UnicodeError, IndexError):
+        raise NotFound() from None
+    except OSError:
+        raise APIException("Manifest unavailable.") from None
+
+
+def protected_lines(lines, movie_id, resolution):
+    result = []
+    for line in lines:
+        if line and not line.startswith("#"):
+            if not re.fullmatch(r"[0-9]{3,}\.ts", line):
+                raise NotFound()
+            line = f"/api/video/{movie_id}/{resolution}/{line}/"
+        elif "URI=" in line.upper():
+            raise NotFound()
+        result.append(line)
+    if not any(line.startswith("/api/video/") for line in result):
+        raise NotFound()
+    return "\n".join(result) + "\n"
+
+
+def playlist_body(movie_id, resolution):
+    directory = manifest_directory(movie_id, resolution)
+    return protected_lines(manifest_lines(directory), movie_id, resolution)
